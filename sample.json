@@ -1,0 +1,365 @@
+{
+  "analysis_id": "sample",
+  "cached": true,
+  "items": [
+    {
+      "name": "smartphone in black protective case",
+      "category": "phone",
+      "prominence": "primary",
+      "brand": null,
+      "model": null,
+      "label": "similar",
+      "isbn": null,
+      "attributes": [
+        "black",
+        "protective case",
+        "rectangle"
+      ],
+      "shop": [
+        {
+          "retailer": "amazon_us",
+          "retailer_name": "Amazon",
+          "url": "https://www.amazon.com/s?k=smartphone+black+protective+case"
+        },
+        {
+          "retailer": "bestbuy_us",
+          "retailer_name": "Best Buy",
+          "url": "https://www.bestbuy.com/site/searchpage.jsp?st=smartphone+black+protective+case"
+        },
+        {
+          "retailer": "walmart_us",
+          "retailer_name": "Walmart",
+          "url": "https://www.walmart.com/search?q=smartphone+black+protective+case"
+        },
+        {
+          "retailer": "ebay_us",
+          "retailer_name": "eBay",
+          "url": "https://www.ebay.com/sch/i.html?_nkw=smartphone+black+protective+case"
+        },
+        {
+          "retailer": "etsy",
+          "retailer_name": "Etsy",
+          "url": "https://www.etsy.com/search?q=smartphone+black+protective+case"
+        }
+      ],
+      "cheaper": [
+        {
+          "retailer": "amazon_us",
+          "retailer_name": "Amazon",
+          "url": "https://www.amazon.com/s?k=smartphone+black+protective+case&rh=p_36%3A-12000"
+        },
+        {
+          "retailer": "bestbuy_us",
+          "retailer_name": "Best Buy",
+          "url": "https://www.bestbuy.com/site/searchpage.jsp?st=smartphone+black+protective+case"
+        },
+        {
+          "retailer": "walmart_us",
+          "retailer_name": "Walmart",
+          "url": "https://www.walmart.com/search?q=smartphone+black+protective+case"
+        },
+        {
+          "retailer": "ebay_us",
+          "retailer_name": "eBay",
+          "url": "https://www.ebay.com/sch/i.html?_nkw=smartphone+black+protective+case&_udhi=120"
+        },
+        {
+          "retailer": "etsy",
+          "retailer_name": "Etsy",
+          "url": "https://www.etsy.com/search?q=smartphone+black+protective+case&max_price=120"
+        }
+      ],
+      "cheaper_is_dupe": false,
+      "box": [
+        559,
+        107,
+        882,
+        611
+      ]
+    },
+    {
+      "name": "black round frame eyeglasses",
+      "category": "eyewear",
+      "prominence": "primary",
+      "brand": null,
+      "model": null,
+      "label": "similar",
+      "isbn": null,
+      "attributes": [
+        "black",
+        "round",
+        "thick frame"
+      ],
+      "shop": [
+        {
+          "retailer": "amazon_us",
+          "retailer_name": "Amazon",
+          "url": "https://www.amazon.com/s?k=black+round+frame+eyeglasses"
+        },
+        {
+          "retailer": "hm_us",
+          "retailer_name": "H&M",
+          "url": "https://www2.hm.com/en_us/search-results.html?q=black+round+frame+eyeglasses"
+        },
+        {
+          "retailer": "asos_us",
+          "retailer_name": "ASOS",
+          "url": "https://www.asos.com/us/search/?q=black+round+frame+eyeglasses"
+        },
+        {
+          "retailer": "walmart_us",
+          "retailer_name": "Walmart",
+          "url": "https://www.walmart.com/search?q=black+round+frame+eyeglasses"
+        }
+      ],
+      "cheaper": [
+        {
+          "retailer": "amazon_us",
+          "retailer_name": "Amazon",
+          "url": "https://www.amazon.com/s?k=black+round+frame+eyeglasses&rh=p_36%3A-1200"
+        },
+        {
+          "retailer": "hm_us",
+          "retailer_name": "H&M",
+          "url": "https://www2.hm.com/en_us/search-results.html?q=black+round+frame+eyeglasses"
+        },
+        {
+          "retailer": "asos_us",
+          "retailer_name": "ASOS",
+          "url": "https://www.asos.com/us/search/?q=black+round+frame+eyeglasses"
+        },
+        {
+          "retailer": "walmart_us",
+          "retailer_name": "Walmart",
+          "url": "https://www.walmart.com/search?q=black+round+frame+eyeglasses"
+        }
+      ],
+      "cheaper_is_dupe": false,
+      "box": [
+        23,
+        356,
+        431,
+        683
+      ]
+    },
+    {
+      "name": "black leather wallet",
+      "category": "wallet",
+      "prominence": "primary",
+      "brand": null,
+      "model": null,
+      "label": "similar",
+      "isbn": null,
+      "attributes": [
+        "black",
+        "leather",
+        "foldable"
+      ],
+      "shop": [
+        {
+          "retailer": "amazon_us",
+          "retailer_name": "Amazon",
+          "url": "https://www.amazon.com/s?k=black+leather+trifold+wallet+for+men"
+        },
+        {
+          "retailer": "hm_us",
+          "retailer_name": "H&M",
+          "url": "https://www2.hm.com/en_us/search-results.html?q=black+leather+trifold+wallet+for+men"
+        },
+        {
+          "retailer": "asos_us",
+          "retailer_name": "ASOS",
+          "url": "https://www.asos.com/us/search/?q=black+leather+trifold+wallet+for+men"
+        },
+        {
+          "retailer": "walmart_us",
+          "retailer_name": "Walmart",
+          "url": "https://www.walmart.com/search?q=black+leather+trifold+wallet+for+men"
+        }
+      ],
+      "cheaper": [
+        {
+          "retailer": "amazon_us",
+          "retailer_name": "Amazon",
+          "url": "https://www.amazon.com/s?k=black+leather+trifold+wallet+for+men&rh=p_36%3A-2400"
+        },
+        {
+          "retailer": "hm_us",
+          "retailer_name": "H&M",
+          "url": "https://www2.hm.com/en_us/search-results.html?q=black+leather+trifold+wallet+for+men"
+        },
+        {
+          "retailer": "asos_us",
+          "retailer_name": "ASOS",
+          "url": "https://www.asos.com/us/search/?q=black+leather+trifold+wallet+for+men"
+        },
+        {
+          "retailer": "walmart_us",
+          "retailer_name": "Walmart",
+          "url": "https://www.walmart.com/search?q=black+leather+trifold+wallet+for+men"
+        }
+      ],
+      "cheaper_is_dupe": false,
+      "box": [
+        425,
+        648,
+        836,
+        919
+      ]
+    },
+    {
+      "name": "black smartwatch with silicone band",
+      "category": "smartwatch",
+      "prominence": "primary",
+      "brand": null,
+      "model": null,
+      "label": "similar",
+      "isbn": null,
+      "attributes": [
+        "black",
+        "round dial",
+        "silicone strap"
+      ],
+      "shop": [
+        {
+          "retailer": "amazon_us",
+          "retailer_name": "Amazon",
+          "url": "https://www.amazon.com/s?k=black+round+smartwatch+with+silicone+strap"
+        },
+        {
+          "retailer": "bestbuy_us",
+          "retailer_name": "Best Buy",
+          "url": "https://www.bestbuy.com/site/searchpage.jsp?st=black+round+smartwatch+with+silicone+strap"
+        },
+        {
+          "retailer": "walmart_us",
+          "retailer_name": "Walmart",
+          "url": "https://www.walmart.com/search?q=black+round+smartwatch+with+silicone+strap"
+        },
+        {
+          "retailer": "ebay_us",
+          "retailer_name": "eBay",
+          "url": "https://www.ebay.com/sch/i.html?_nkw=black+round+smartwatch+with+silicone+strap"
+        },
+        {
+          "retailer": "etsy",
+          "retailer_name": "Etsy",
+          "url": "https://www.etsy.com/search?q=black+round+smartwatch+with+silicone+strap"
+        }
+      ],
+      "cheaper": [
+        {
+          "retailer": "amazon_us",
+          "retailer_name": "Amazon",
+          "url": "https://www.amazon.com/s?k=black+round+smartwatch+with+silicone+strap&rh=p_36%3A-3000"
+        },
+        {
+          "retailer": "bestbuy_us",
+          "retailer_name": "Best Buy",
+          "url": "https://www.bestbuy.com/site/searchpage.jsp?st=black+round+smartwatch+with+silicone+strap"
+        },
+        {
+          "retailer": "walmart_us",
+          "retailer_name": "Walmart",
+          "url": "https://www.walmart.com/search?q=black+round+smartwatch+with+silicone+strap"
+        },
+        {
+          "retailer": "ebay_us",
+          "retailer_name": "eBay",
+          "url": "https://www.ebay.com/sch/i.html?_nkw=black+round+smartwatch+with+silicone+strap&_udhi=30"
+        },
+        {
+          "retailer": "etsy",
+          "retailer_name": "Etsy",
+          "url": "https://www.etsy.com/search?q=black+round+smartwatch+with+silicone+strap&max_price=30"
+        }
+      ],
+      "cheaper_is_dupe": false,
+      "box": [
+        122,
+        69,
+        453,
+        220
+      ]
+    },
+    {
+      "name": "black wireless earbuds charging case",
+      "category": "earbuds",
+      "prominence": "primary",
+      "brand": null,
+      "model": null,
+      "label": "similar",
+      "isbn": null,
+      "attributes": [
+        "black",
+        "matte",
+        "oval"
+      ],
+      "shop": [
+        {
+          "retailer": "amazon_us",
+          "retailer_name": "Amazon",
+          "url": "https://www.amazon.com/s?k=black+wireless+earbuds+charging+case"
+        },
+        {
+          "retailer": "bestbuy_us",
+          "retailer_name": "Best Buy",
+          "url": "https://www.bestbuy.com/site/searchpage.jsp?st=black+wireless+earbuds+charging+case"
+        },
+        {
+          "retailer": "walmart_us",
+          "retailer_name": "Walmart",
+          "url": "https://www.walmart.com/search?q=black+wireless+earbuds+charging+case"
+        },
+        {
+          "retailer": "ebay_us",
+          "retailer_name": "eBay",
+          "url": "https://www.ebay.com/sch/i.html?_nkw=black+wireless+earbuds+charging+case"
+        },
+        {
+          "retailer": "etsy",
+          "retailer_name": "Etsy",
+          "url": "https://www.etsy.com/search?q=black+wireless+earbuds+charging+case"
+        }
+      ],
+      "cheaper": [
+        {
+          "retailer": "amazon_us",
+          "retailer_name": "Amazon",
+          "url": "https://www.amazon.com/s?k=black+wireless+earbuds+charging+case&rh=p_36%3A-1800"
+        },
+        {
+          "retailer": "bestbuy_us",
+          "retailer_name": "Best Buy",
+          "url": "https://www.bestbuy.com/site/searchpage.jsp?st=black+wireless+earbuds+charging+case"
+        },
+        {
+          "retailer": "walmart_us",
+          "retailer_name": "Walmart",
+          "url": "https://www.walmart.com/search?q=black+wireless+earbuds+charging+case"
+        },
+        {
+          "retailer": "ebay_us",
+          "retailer_name": "eBay",
+          "url": "https://www.ebay.com/sch/i.html?_nkw=black+wireless+earbuds+charging+case&_udhi=18"
+        },
+        {
+          "retailer": "etsy",
+          "retailer_name": "Etsy",
+          "url": "https://www.etsy.com/search?q=black+wireless+earbuds+charging+case&max_price=18"
+        }
+      ],
+      "cheaper_is_dupe": false,
+      "box": [
+        307,
+        259,
+        476,
+        431
+      ]
+    }
+  ],
+  "image_url": "assets/example.jpg",
+  "region": "US",
+  "source": null,
+  "disclosure": "As an Amazon Associate, Bunchlook earns from qualifying purchases. Other store links may also earn a commission, at no extra cost to you."
+}

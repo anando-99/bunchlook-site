@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy · Bunchlook</title>
+  <meta name="description" content="What Bunchlook collects, why, and how to have it deleted.">
+  <script>
+    try {
+      const t = localStorage.getItem("bunchlook_theme");
+      const dark = t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+    } catch { /* storage blocked */ }
+  </script>
+  <link rel="stylesheet" href="styles.css?v=9">
+  <style>
+    .doc { max-width: 68ch; margin: 0 auto; padding: 48px 24px 64px; }
+    .doc h1 { font-size: clamp(2rem, 3.4vw, 2.75rem); font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; }
+    .doc .updated { margin-top: 8px; color: var(--ink-muted); font-size: 0.875rem; }
+    .doc h2 { margin-top: 40px; font-size: 1.25rem; font-weight: 600; }
+    .doc p, .doc ul { margin-top: 12px; color: var(--ink-2); }
+    .doc ul { padding-left: 1.25em; list-style: disc; }
+    .doc li + li { margin-top: 6px; }
+    .doc a { color: var(--ink); text-underline-offset: 3px; }
+  </style>
+</head>
+<body data-view="landing">
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Bunchlook home">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">Bunchlook</span>
+    </a>
+  </header>
+
+  <main class="doc">
+    <h1>Privacy</h1>
+    <p class="updated">Last updated 10 December 2026</p>
+
+    <p>Bunchlook finds the items in a photo and links to stores that sell them. We collect as little as we can to do that. We have no accounts, and we never ask for your name or email.</p>
+
+    <h2>This website</h2>
+    <p>This site is static. It sets no cookies and runs no analytics or ads. Your browser keeps your theme and shopping region in its own local storage, and they never leave your device. The site is hosted on GitHub Pages, and GitHub may log visitors' IP addresses for security, as described in <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub's privacy statement</a>.</p>
+    <p>When you open the example, your browser downloads a small image-outlining model, which then runs on your device. The code comes from the jsDelivr CDN (cdn.jsdelivr.net) and the model files from Hugging Face (huggingface.co), so those services see an ordinary download request, including your IP address. No image or other data from you is sent to them.</p>
+
+    <h2>The analysis service and browser extension</h2>
+    <p>Live analysis is not open yet. When it opens, this is what it will handle:</p>
+    <ul>
+      <li><strong>The image you submit.</strong> Your image is sent to an AI vision provider (Google Gemini or Anthropic Claude) to find the items in it. We don't store uploaded photos. For an image link, we keep the link and the list of items found, so the same image isn't analysed twice.</li>
+      <li><strong>A random install ID.</strong> Your browser creates this ID. We use it only to enforce daily usage limits, and it isn't linked to who you are.</li>
+      <li><strong>Store clicks.</strong> When you open a store link, we record which store and item you picked and when, then send you on to the store.</li>
+      <li><strong>Your shopping region.</strong> We use it to choose which stores to show.</li>
+    </ul>
+    <p>The extension acts only on the image you click <em>Shop this</em> on. It doesn't read your browsing history or any other page content.</p>
+    <p>We don't sell your data, and we don't use your images or clicks to train AI models. Usage counts and click records are deleted after 90 days.</p>
+
+    <h2 id="affiliate-links">Affiliate links</h2>
+    <p>As an Amazon Associate, Bunchlook earns from qualifying purchases. Other store links may also earn a commission. Either way, you pay the same price, and commissions never affect which items or stores we show.</p>
+
+    <h2>Your rights and contact</h2>
+    <p>You can ask us what we hold about your install ID, or ask us to delete it. Depending on where you live, you may have further rights under laws such as the GDPR or India's Digital Personal Data Protection Act. To make a request or ask a question, <a href="https://github.com/anando-99/bunchlook-site/issues" rel="noopener">open an issue</a>. Don't post personal details there: ask us for a private way to reach you.</p>
+
+    <h2>Not affiliated with Pinterest</h2>
+    <p>Bunchlook is an independent project. It is not affiliated with, sponsored by or endorsed by Pinterest, Inc. Pinterest is a trademark of Pinterest, Inc. Store and brand names belong to their owners and are used only to say where items can be found.</p>
+  </main>
+</body>
+</html>

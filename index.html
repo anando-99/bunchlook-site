@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en" data-static>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bunchlook · Find where to buy everything in a photo</title>
+  <meta name="description" content="Upload a photo and Bunchlook picks out each item in it, then shows where to buy it in your region. Pinterest links work too.">
+  <script>
+    // Theme before first paint: saved choice, else the system setting.
+    try {
+      const t = localStorage.getItem("bunchlook_theme");
+      const dark = t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+    } catch { /* storage blocked */ }
+  </script>
+  <link rel="stylesheet" href="styles.css?v=9">
+</head>
+<body data-view="landing">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Bunchlook home">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">Bunchlook</span>
+    </a>
+    <div class="bar-slot" id="bar-slot"></div>
+    <label class="region" for="region">
+      <span class="region-label">Shopping in</span>
+      <select id="region" aria-describedby="region-hint">
+        <option value="IN">India</option>
+        <option value="US">United States</option>
+        <option value="GB">United Kingdom</option>
+        <option value="CA">Canada</option>
+        <option value="AU">Australia</option>
+      </select>
+    </label>
+    <span id="region-hint" class="sr-only">Picks which stores the links go to</span>
+    <button type="button" class="theme-btn" id="theme-btn" aria-label="Dark mode" aria-pressed="false">
+      <svg class="icon i-sun" aria-hidden="true"><use href="#i-sun"/></svg>
+      <svg class="icon i-moon" aria-hidden="true"><use href="#i-moon"/></svg>
+    </button>
+  </header>
+
+  <main>
+    <!-- Landing: what Bunchlook does, the form, and a real result as the visual -->
+    <section class="landing" id="landing" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <h1 id="hero-title">Find where to buy everything in a photo</h1>
+        <p class="lede">Love the look but can't find the stuff? Upload the photo and we'll spot every item and show you where to buy it.</p>
+        <div class="hero-slot" id="hero-slot">
+          <form id="analyze-form" class="finder" aria-label="Find the items in an image" novalidate>
+            <p class="or-link" aria-hidden="true">Or paste a link</p>
+            <div class="finder-row">
+              <label for="image-url" class="sr-only">Link to the photo</label>
+              <input id="image-url" type="url" inputmode="url" autocomplete="off" spellcheck="false"
+                     placeholder="Paste a link" aria-describedby="image-url-hint">
+              <button type="submit" class="btn btn-primary find">Find items</button>
+            </div>
+            <div class="finder-alt">
+              <label class="btn btn-quiet upload" for="image-file">
+                <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>
+                <span class="upload-text">Upload a photo</span>
+              </label>
+              <input id="image-file" class="sr-only" type="file" accept="image/*">
+              <button type="button" id="sample-btn" class="text-btn">See an example</button>
+            </div>
+            <p id="image-url-hint" class="hint">Pinterest links can be used too. Or drop a photo anywhere on the page.</p>
+            <div id="error" role="alert"></div>
+          </form>
+        </div>
+
+        <dl class="legend" aria-label="What the match labels mean">
+          <div><dt><span class="tag tag-exact">Exact match</span></dt><dd>Brand and model read on the item</dd></div>
+          <div><dt><span class="tag tag-likely">Likely</span></dt><dd>Brand shown by a logo or signature design</dd></div>
+          <div><dt><span class="tag tag-similar">Similar</span></dt><dd>No brand to go on, so close lookalikes</dd></div>
+        </dl>
+      </div>
+
+      <figure class="showcase" id="showcase" aria-label="Example result: the contents of a bag, each item found" hidden>
+        <div class="showcase-frame">
+          <img id="showcase-img" alt="" referrerpolicy="no-referrer">
+          <div class="showcase-marks" id="showcase-marks" aria-hidden="true"></div>
+        </div>
+        <div class="showcase-panel" id="showcase-panel" aria-hidden="true"></div>
+      </figure>
+    </section>
+
+    <!-- Workspace: the photo on the left, every item and its stores on the right -->
+    <section class="work" id="work" aria-label="Results" hidden>
+      <div class="stage-wrap">
+        <div id="stage" class="stage">
+          <div id="media" class="stage-media">
+            <img id="preview-img" alt="The image you submitted" referrerpolicy="no-referrer">
+            <span id="spotlight" class="spotlight" aria-hidden="true"></span>
+            <div id="shapes" class="shapes" aria-hidden="true"></div>
+            <div id="hotspots" class="hotspots"></div>
+          </div>
+          <p class="stage-wait" id="stage-wait" hidden>Fetching the pin</p>
+          <div class="bar bar-top" aria-hidden="true"></div>
+          <div class="bar bar-bottom" aria-hidden="true"></div>
+          <span id="hud" class="hud" hidden aria-hidden="true"></span>
+        </div>
+      </div>
+
+      <aside class="panel" aria-labelledby="panel-title">
+        <div class="panel-head">
+          <div class="panel-title-row">
+            <h2 id="panel-title" class="panel-title">Finding items</h2>
+            <span id="rec" class="rec" hidden aria-hidden="true"><span class="rec-dot"></span><span id="tc">00:00</span></span>
+            <span id="status" class="status" role="status"></span>
+          </div>
+        </div>
+
+        <div class="panel-body" id="panel-body">
+          <div id="source" class="source" hidden></div>
+          <div id="loading" class="loading" hidden>
+            <p>Looking at every item in the image. This usually takes under a minute.</p>
+            <div class="ghost" aria-hidden="true"><span></span><span></span><span></span></div>
+          </div>
+          <ol id="items" class="items"></ol>
+          <div id="also" hidden>
+            <h3 class="also-title">Also in this image</h3>
+            <ul id="also-items" class="items"></ul>
+          </div>
+          <p id="disclosure" class="disclosure"></p>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <nav class="foot-links" aria-label="Site">
+      <span>&copy; 2026 Bunchlook</span>
+      <a href="privacy.html">Privacy</a>
+      <a href="privacy.html#affiliate-links">Affiliate links</a>
+    </nav>
+    <p class="foot-fine">As an Amazon Associate, Bunchlook earns from qualifying purchases. Other store links may also earn a commission, at no extra cost to you.</p>
+    <p class="foot-fine">Bunchlook is an independent project. It is not affiliated with, sponsored by or endorsed by Pinterest, Inc. Pinterest is a trademark of Pinterest, Inc. Store and brand names belong to their owners and are used only to say where items can be found.</p>
+    <p class="foot-fine">Example photo: <a href="https://wordpress.org/photos/photo/14568e4010/" rel="noopener">WordPress.org Photos</a>, CC0.</p>
+  </footer>
+
+  <div class="drop-veil" id="drop-veil" aria-hidden="true"><p>Drop the image to find its items</p></div>
+
+  <script src="app.js?v=6" defer></script>
+</body>
+</html>
