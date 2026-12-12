@@ -1064,62 +1064,78 @@
       place();
       window.addEventListener("resize", place);
 
-      // The panel floats over the photo's lower left, so show items it leaves in view:
-      // one per label where the result has them, then fill up to three.
+      // Every item is outlined and takes a turn lifting off the photo. The panel floats
+      // over one lower corner; when the item in turn is under it, it moves across.
       const shaped = data.items.filter((it) => validBox(it.box) && it.shape);
-      panel.replaceChildren(...shaped.slice(0, 3).map((it, i) => showcaseRow(it, i, null))); // to measure
-      const ir = img.getBoundingClientRect();
-      const pr = panel.getBoundingClientRect();
-      panel.replaceChildren();
-      const inView = (it) => {
+      let panelX = 0; // how far the panel is moved right, in px
+      // Share of an item's box the panel would cover if moved dx px right.
+      const covered = (it, dx) => {
+        const ir = img.getBoundingClientRect();
+        const pr = panel.getBoundingClientRect();
         const [y0, x0, y1, x1] = validBox(it.box).map((n) => n / 1000);
         const l = ir.left + x0 * ir.width;
         const r = ir.left + x1 * ir.width;
         const t = ir.top + y0 * ir.height;
         const b = ir.top + y1 * ir.height;
-        const covered = Math.max(0, Math.min(r, pr.right) - Math.max(l, pr.left))
+        const pl = pr.left - panelX + dx;
+        const overlap = Math.max(0, Math.min(r, pl + pr.width) - Math.max(l, pl))
           * Math.max(0, Math.min(b, pr.bottom) - Math.max(t, pr.top));
-        return 1 - covered / ((r - l) * (b - t) || 1);
+        return overlap / ((r - l) * (b - t) || 1);
       };
-      const pool = [...shaped.filter((it) => inView(it) >= 0.6), ...shaped.filter((it) => inView(it) < 0.6)];
-      const picks = ["exact", "likely", "similar"]
-        .map((lab) => pool.find((it) => labelOf(it) === lab))
-        .filter(Boolean);
-      for (const it of pool) if (picks.length < 3 && !picks.includes(it)) picks.push(it);
-      const cuts = picks.map((it) => bakedShape(img, it.shape));
+      const movePanelFor = (it) => {
+        const far = Math.max(0, showcase.clientWidth - panel.offsetWidth);
+        const here = covered(it, panelX);
+        const there = covered(it, panelX ? 0 : far);
+        if (here > 0.25 && there < here) panelX = panelX ? 0 : far;
+        panel.style.transform = panelX ? `translateX(${panelX}px)` : "";
+      };
+      const cuts = shaped.map((it) => bakedShape(img, it.shape));
       if (!cuts.length || cuts.some((c) => !c)) throw new Error("example outlines don't fit");
       showcaseFile = entry.file;
       if (entry.about) showcase.setAttribute("aria-label", `Example result: ${entry.about}, each item found`);
 
-      const nodes = [];
-      const rows = [];
-      picks.forEach((item, i) => {
+      // Largest first, so the big pieces draw in before the small ones.
+      const order = shaped.map((_, i) => i).sort((a, b) => cuts[b].area - cuts[a].area);
+      const stagger = Math.min(260, 1600 / shaped.length);
+      const nodes = shaped.map((item, i) => {
         const { node } = shapeEl(cuts[i], labelOf(item));
-        node.style.setProperty("--i", String(i));
+        node.style.setProperty("--i", String(order.indexOf(i)));
+        node.style.setProperty("--stagger", `${stagger}ms`);
         node.append(el("span", "frame-no", pad(i + 1)));
         marks.append(node);
-        nodes.push(node);
-
-        rows.push(panel.appendChild(showcaseRow(item, i, cuts[i])));
+        return node;
       });
+      const turns = order;
+
+      // The panel: the item in turn, then the next two.
+      const showRows = (k, hot) => {
+        const idx = [0, 1, 2].map((d) => turns[(k + d) % turns.length]).filter((v, d, a) => a.indexOf(v) === d);
+        panel.replaceChildren(...idx.map((i, d) => {
+          const row = showcaseRow(shaped[i], i, cuts[i]);
+          if (d === 0 && hot) row.classList.add("is-hot");
+          return row;
+        }));
+      };
+      showRows(0, false);
 
       // The outlines draw themselves in, then each item takes a turn lifting off the
-      // photo while its row lights up. Still for reduced motion.
+      // photo while it leads the panel. Still for reduced motion.
       if (reduceMQ.matches) return;
       marks.classList.add("is-intro");
       let turn = -1;
       const next = () => {
         if (landing.hidden || document.hidden) return;
         marks.classList.remove("is-intro");
-        turn = (turn + 1) % nodes.length;
-        nodes.forEach((n, i) => n.classList.toggle("is-hot", i === turn));
-        rows.forEach((r, i) => r.classList.toggle("is-hot", i === turn));
+        turn = (turn + 1) % turns.length;
+        nodes.forEach((n, i) => n.classList.toggle("is-hot", i === turns[turn]));
+        showRows(turn, true);
+        movePanelFor(shaped[turns[turn]]);
         showcase.classList.add("is-spot");
       };
       setTimeout(() => {
         next();
-        setInterval(next, 2800);
-      }, 1200 + nodes.length * 260);
+        setInterval(next, 2600);
+      }, 1500 + shaped.length * stagger);
     } catch {
       showcase.hidden = true;
     }

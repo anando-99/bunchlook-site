@@ -333,6 +333,7 @@ ol, ul { padding: 0; list-style: none; }
   border-radius: 16px;
   background: var(--stage);
   overflow: hidden;
+  isolation: isolate; /* the lifted item stays under the floating panel */
 }
 .showcase-frame img { display: block; max-width: 100%; max-height: 100%; transition: filter 700ms var(--ease); }
 .showcase.is-spot .showcase-frame img { filter: brightness(0.58) saturate(0.8); }
@@ -340,14 +341,18 @@ ol, ul { padding: 0; list-style: none; }
 /* Every outline rests on the photo; the item in turn lifts off it and retraces its edge */
 .showcase-marks .shape-line { opacity: 0.6; }
 .showcase-marks .shape.is-hot .shape-line { opacity: 1; }
-.showcase-marks.is-intro .shape-line path { animation: draw 1300ms var(--ease) calc(240ms + var(--i) * 260ms) both; }
+.showcase-marks.is-intro .shape-line path { animation: draw 1300ms var(--ease) calc(240ms + var(--i) * var(--stagger, 260ms)) both; }
 .showcase-marks .shape.is-hot .shape-line path { animation: draw 1000ms var(--ease) both; }
 .showcase-marks .shape.is-hot .shape-lift { transform: translateY(-3%) scale(1.05); }
 .showcase-marks .shape.is-hot .shape-cut {
   filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.4)) drop-shadow(0 22px 28px rgba(0, 0, 0, 0.45));
 }
-.showcase-marks .frame-no { transform: none; }
+/* Numbers only on the item in turn, so a busy photo doesn't fill with tags */
+.showcase-marks .frame-no { transform: none; opacity: 0; transition: opacity 300ms var(--ease); }
+.showcase-marks .shape.is-hot .frame-no { opacity: 1; }
+.showcase-marks .shape.is-hot { z-index: 1; }
 .showcase-panel .row { transition: background-color 400ms var(--ease); }
+.showcase-panel { transition: transform 800ms var(--ease); }
 .showcase-panel {
   position: absolute;
   left: 0;
