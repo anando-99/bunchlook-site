@@ -334,23 +334,20 @@ ol, ul { padding: 0; list-style: none; }
   background: var(--stage);
   overflow: hidden;
 }
-.showcase-frame img { display: block; max-width: 100%; max-height: 100%; }
+.showcase-frame img { display: block; max-width: 100%; max-height: 100%; transition: filter 700ms var(--ease); }
+.showcase.is-spot .showcase-frame img { filter: brightness(0.58) saturate(0.8); }
 .showcase-marks { position: absolute; }
-.showcase-mark {
-  position: absolute;
-  border-radius: 2px;
-  background:
-    linear-gradient(#fff, #fff) left top / 14px 2px no-repeat,
-    linear-gradient(#fff, #fff) left top / 2px 14px no-repeat,
-    linear-gradient(#fff, #fff) right top / 14px 2px no-repeat,
-    linear-gradient(#fff, #fff) right top / 2px 14px no-repeat,
-    linear-gradient(#fff, #fff) left bottom / 14px 2px no-repeat,
-    linear-gradient(#fff, #fff) left bottom / 2px 14px no-repeat,
-    linear-gradient(#fff, #fff) right bottom / 14px 2px no-repeat,
-    linear-gradient(#fff, #fff) right bottom / 2px 14px no-repeat;
-  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.6));
+/* Every outline rests on the photo; the item in turn lifts off it and retraces its edge */
+.showcase-marks .shape-line { opacity: 0.6; }
+.showcase-marks .shape.is-hot .shape-line { opacity: 1; }
+.showcase-marks.is-intro .shape-line path { animation: draw 1300ms var(--ease) calc(240ms + var(--i) * 260ms) both; }
+.showcase-marks .shape.is-hot .shape-line path { animation: draw 1000ms var(--ease) both; }
+.showcase-marks .shape.is-hot .shape-lift { transform: translateY(-3%) scale(1.05); }
+.showcase-marks .shape.is-hot .shape-cut {
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.4)) drop-shadow(0 22px 28px rgba(0, 0, 0, 0.45));
 }
-.showcase-mark .frame-no { transform: none; }
+.showcase-marks .frame-no { transform: none; }
+.showcase-panel .row { transition: background-color 400ms var(--ease); }
 .showcase-panel {
   position: absolute;
   left: 0;
@@ -364,6 +361,7 @@ ol, ul { padding: 0; list-style: none; }
 }
 .showcase-panel .row { padding: 8px; }
 .showcase-panel .row:hover { background: none; }
+.showcase-panel .row.is-hot { background: var(--canvas); }
 
 /* ---- Workspace ---- */
 
@@ -399,6 +397,7 @@ ol, ul { padding: 0; list-style: none; }
 .panel-title-row { display: flex; align-items: baseline; gap: 12px; min-height: 28px; }
 .panel-title { font-size: 1.25rem; font-weight: 500; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 .status { margin-left: auto; color: var(--ink-muted); font: 0.75rem var(--mono); font-variant-numeric: tabular-nums; }
+.next-example { padding: 0; font-size: 0.8125rem; white-space: nowrap; }
 
 .panel-body {
   flex: 1;

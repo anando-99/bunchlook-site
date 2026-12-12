@@ -173,6 +173,110 @@ function outlinePath(m, w, h, ox, oy) {
   return parts.join("");
 }
 
+// ---- Shapes ------------------------------------------------------------------
+
+/**
+ * Turns the model's full-image mask for one box into a shape, or null when the mask
+ * misses. box is [x0, y0, x1, y1] in image pixels. Returns { rect, alpha, area, path }:
+ * rect is the crop [x0, y0, x1, y1] in image pixels, alpha the crop's 0/1 mask, and
+ * path the outline in crop pixels. No DOM here, so the example builder can use it too.
+ */
+export function maskToShape(bits, W, H, box) {
+  const mx = Math.max(4, (box[2] - box[0]) * 0.04);
+  const my = Math.max(4, (box[3] - box[1]) * 0.04);
+  const rect = [
+    Math.max(0, Math.floor(box[0] - mx)), Math.max(0, Math.floor(box[1] - my)),
+    Math.min(W, Math.ceil(box[2] + mx)), Math.min(H, Math.ceil(box[3] + my)),
+  ];
+  const m = cleanMask(bits, W, H, rect);
+  const boxArea = (box[2] - box[0]) * (box[3] - box[1]);
+  // A mask that covers almost none of its box is a miss; keep the brackets instead.
+  if (m.area < boxArea * 0.08) return null;
+  const cw = rect[2] - rect[0];
+  const ch = rect[3] - rect[1];
+  const alpha = new Uint8Array(cw * ch);
+  for (let y = 0; y < ch; y++) {
+    for (let x = 0; x < cw; x++) {
+      const id = m.lab[(y + rect[1]) * W + x + rect[0]];
+      if (id && m.keep[id]) alpha[y * cw + x] = 1;
+    }
+  }
+  return { rect, alpha, area: m.area, path: outlinePath(m, W, H, rect[0], rect[1]) };
+}
+
+// The item cut out of the image: its crop, transparent outside the mask.
+export function cutout(img, rect, alpha) {
+  const cw = rect[2] - rect[0];
+  const ch = rect[3] - rect[1];
+  const canvas = document.createElement("canvas");
+  canvas.width = cw;
+  canvas.height = ch;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(img, rect[0], rect[1], cw, ch, 0, 0, cw, ch);
+  const px = ctx.getImageData(0, 0, cw, ch);
+  for (let i = 0; i < alpha.length; i++) if (!alpha[i]) px.data[i * 4 + 3] = 0;
+  ctx.putImageData(px, 0, 0);
+  return canvas;
+}
+
+// Masks travel in example files as run lengths over the crop, row by row, starting
+// with a run of 0s: [0s, 1s, 0s, ...].
+export function encodeRuns(alpha) {
+  const runs = [];
+  let value = 0;
+  let n = 0;
+  for (const a of alpha) {
+    if (a === value) { n++; continue; }
+    runs.push(n);
+    value = a;
+    n = 1;
+  }
+  runs.push(n);
+  return runs;
+}
+
+export function decodeRuns(runs, size) {
+  const alpha = new Uint8Array(size);
+  let i = 0;
+  runs.forEach((n, k) => {
+    if (k % 2) alpha.fill(1, i, i + n);
+    i += n;
+  });
+  return alpha;
+}
+
+/**
+ * Rebuilds a shape baked into an example file ({ rect, runs, path, area }) on an
+ * image that has loaded, in the same form segment() hands to onShape. Null if the
+ * shape doesn't fit the image (say, the photo was swapped without re-baking).
+ */
+export function bakedShape(img, baked) {
+  const { rect, runs, path, area } = baked || {};
+  const W = img.naturalWidth;
+  const H = img.naturalHeight;
+  const fits = Array.isArray(rect) && rect.length === 4 && rect.every(Number.isInteger)
+    && rect[0] >= 0 && rect[1] >= 0 && rect[2] <= W && rect[3] <= H && rect[2] > rect[0] && rect[3] > rect[1];
+  if (!fits || !Array.isArray(runs) || typeof path !== "string" || !(area > 0)) return null;
+  const size = (rect[2] - rect[0]) * (rect[3] - rect[1]);
+  if (runs.reduce((a, n) => a + n, 0) !== size) return null;
+  const alpha = decodeRuns(runs, size);
+  return { canvas: cutout(img, rect, alpha), alpha, area, path, rect, w: W, h: H };
+}
+
+/** Runs the model on one box and returns its mask bits (full image, [1, 1, H, W]). */
+export async function predictMask(model, processor, inputs, embeddings, box) {
+  const input_boxes = processor.image_processor.reshape_input_points(
+    [[box]], inputs.original_sizes, inputs.reshaped_input_sizes, true,
+  );
+  const out = await model({ ...embeddings, input_boxes });
+  const scores = out.iou_scores.data;
+  let best = 0;
+  for (let k = 1; k < scores.length; k++) if (scores[k] > scores[best]) best = k;
+  const one = out.pred_masks.slice(null, null, [best, best + 1]);
+  const [mask] = await processor.post_process_masks(one, inputs.original_sizes, inputs.reshaped_input_sizes);
+  return mask.data;
+}
+
 // ---- Public API --------------------------------------------------------------
 
 /**
@@ -202,47 +306,10 @@ export async function segment(src, boxes, { onShape, onProgress, onStatus, isSta
     if (isStale()) return;
     const [y0, x0, y1, x1] = boxes[index];
     const box = [x0 * W / 1000, y0 * H / 1000, x1 * W / 1000, y1 * H / 1000];
-    const input_boxes = processor.image_processor.reshape_input_points(
-      [[box]], inputs.original_sizes, inputs.reshaped_input_sizes, true,
-    );
-    const out = await model({ ...embeddings, input_boxes });
-    const scores = out.iou_scores.data;
-    let best = 0;
-    for (let k = 1; k < scores.length; k++) if (scores[k] > scores[best]) best = k;
-    const one = out.pred_masks.slice(null, null, [best, best + 1]);
-    const [mask] = await processor.post_process_masks(one, inputs.original_sizes, inputs.reshaped_input_sizes);
-    const bits = mask.data; // [1, 1, H, W] booleans
-
-    const mx = Math.max(4, (box[2] - box[0]) * 0.04);
-    const my = Math.max(4, (box[3] - box[1]) * 0.04);
-    const rect = [
-      Math.max(0, Math.floor(box[0] - mx)), Math.max(0, Math.floor(box[1] - my)),
-      Math.min(W, Math.ceil(box[2] + mx)), Math.min(H, Math.ceil(box[3] + my)),
-    ];
-    const m = cleanMask(bits, W, H, rect);
-    const boxArea = (box[2] - box[0]) * (box[3] - box[1]);
-    // A mask that covers almost none of its box is a miss; keep the brackets instead.
-    if (m.area < boxArea * 0.08) continue;
-
-    const cw = rect[2] - rect[0];
-    const ch = rect[3] - rect[1];
-    const canvas = document.createElement("canvas");
-    canvas.width = cw;
-    canvas.height = ch;
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(img, rect[0], rect[1], cw, ch, 0, 0, cw, ch);
-    const px = ctx.getImageData(0, 0, cw, ch);
-    const alpha = new Uint8Array(cw * ch);
-    for (let y = 0; y < ch; y++) {
-      for (let x = 0; x < cw; x++) {
-        const id = m.lab[(y + rect[1]) * W + x + rect[0]];
-        if (id && m.keep[id]) alpha[y * cw + x] = 1;
-        else px.data[(y * cw + x) * 4 + 3] = 0;
-      }
-    }
-    ctx.putImageData(px, 0, 0);
-
-    onShape(index, { canvas, alpha, area: m.area, path: outlinePath(m, W, H, rect[0], rect[1]), rect, w: W, h: H });
+    const bits = await predictMask(model, processor, inputs, embeddings, box);
+    const shape = maskToShape(bits, W, H, box);
+    if (!shape) continue;
+    onShape(index, { ...shape, canvas: cutout(img, shape.rect, shape.alpha), w: W, h: H });
     await new Promise((r) => setTimeout(r, 0)); // let the page paint between items
   }
   onStatus?.("done");

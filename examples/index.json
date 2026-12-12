@@ -1,0 +1,32 @@
+[
+ {
+  "file": "bag.json",
+  "about": "the contents of a bag",
+  "photo": "https://wordpress.org/photos/photo/14568e4010/"
+ },
+ {
+  "file": "desk.json",
+  "about": "a keyboard, wrist rest and mouse",
+  "photo": "https://wordpress.org/photos/photo/7263ccd59f/"
+ },
+ {
+  "file": "living.json",
+  "about": "a living room",
+  "photo": "https://wordpress.org/photos/photo/47469edc99/"
+ },
+ {
+  "file": "boots.json",
+  "about": "an outfit with ankle boots",
+  "photo": "https://wordpress.org/photos/photo/18368adf10/"
+ },
+ {
+  "file": "brushes.json",
+  "about": "a pot of makeup brushes",
+  "photo": "https://wordpress.org/photos/photo/3865bfd4dd/"
+ },
+ {
+  "file": "bedroom.json",
+  "about": "a bedroom",
+  "photo": "https://wordpress.org/photos/photo/1276a00258/"
+ }
+]

@@ -1,6 +1,6 @@
 // Bunchlook web page.
 // Server text is only ever inserted with textContent or set as an attribute value.
-// Link hrefs come only from the /analyze response or sample.json, and must be http(s).
+// Link hrefs come only from the /analyze response or the bundled examples, and must be http(s).
 (() => {
   "use strict";
 
@@ -32,6 +32,7 @@
   const alsoBox = $("also");
   const alsoEl = $("also-items");
   const panelBody = $("panel-body");
+  const nextExampleBtn = $("next-example");
   const LABELS = { exact: "Exact match", likely: "Likely", similar: "Similar" };
 
   const reduceMQ = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -141,6 +142,7 @@
     if (controller) controller.abort();
     controller = new AbortController();
     errorBox.replaceChildren();
+    nextExampleBtn.hidden = true;
     stopRec();
     clearStage();
     clearList();
@@ -326,8 +328,9 @@
 
   // Once an item's outline is traced, its thumbnail becomes the cut-out itself.
   function drawCutThumb(index, data) {
-    const canvas = thumbs[index];
-    if (!canvas) return;
+    if (thumbs[index]) drawCut(thumbs[index], data);
+  }
+  function drawCut(canvas, data) {
     const [x0, y0, x1, y1] = data.rect;
     const cw = x1 - x0;
     const ch = y1 - y0;
@@ -357,9 +360,9 @@
   }
 
   // Where to load an image from: i.pinimg.com goes through the server's same-origin
-  // copy (so the outline tracer can read the pixels); the bundled example is local.
+  // copy (so the outline tracer can read the pixels); the bundled examples are local.
   function imageSrc(source) {
-    if (typeof source === "string" && /^assets\/[\w.-]+$/.test(source)) return source;
+    if (typeof source === "string" && /^assets\/(examples\/)?[\w.-]+$/.test(source)) return source;
     const pin = pinimgUrl(source);
     return pin && `/image?url=${encodeURIComponent(pin)}`;
   }
@@ -612,6 +615,26 @@
     const traced = new Array(boxed.length).fill(null);
     let done = 0;
     const isStale = () => run !== shapeRun;
+    // The examples carry their outlines, so there is no model to load: they arrive
+    // one after another, largest first, as a live trace would.
+    const baked = boxed.map((b) => b.item.shape);
+    if (baked.some(Boolean)) {
+      import("./segment.js")
+        .then(({ bakedShape }) => {
+          const order = baked.map((b, i) => [i, b ? b.area : 0]).filter(([, a]) => a).sort((a, b) => b[1] - a[1]);
+          const step = reduceMQ.matches ? 0 : Math.min(140, 1400 / order.length);
+          order.forEach(([i], k) => setTimeout(() => {
+            if (isStale()) return;
+            const data = bakedShape(previewImg, baked[i]);
+            if (!data) return;
+            traced[i] = data;
+            addShape(i, data, true);
+            if (++done === order.length) shapeCache.set(key, traced);
+          }, 200 + k * step));
+        })
+        .catch((err) => console.warn("Bunchlook: example outlines unavailable, keeping brackets.", err));
+      return;
+    }
     const show = (text) => {
       if (isStale()) return;
       hud.textContent = text;
@@ -641,7 +664,9 @@
       });
   }
 
-  function addShape(index, data, arriving) {
+  // An item's traced shape: the cut-out, a light sweep and the outline, placed over
+  // its spot on the photo. tilt is the layer that leans toward the pointer.
+  function shapeEl(data, label) {
     const [x0, y0, x1, y1] = data.rect;
     const cw = x1 - x0;
     const ch = y1 - y0;
@@ -651,7 +676,7 @@
     node.style.top = `${(y0 / data.h) * 100}%`;
     node.style.width = `${(cw / data.w) * 100}%`;
     node.style.height = `${(ch / data.h) * 100}%`;
-    node.style.setProperty("--label", `var(--hue-${labelOf(boxed[index].item)})`);
+    node.style.setProperty("--label", `var(--hue-${label})`);
 
     const lift = node.appendChild(document.createElement("div"));
     lift.className = "shape-lift";
@@ -683,6 +708,11 @@
       svg.append(path);
     }
     tilt.append(cut, sheen, svg);
+    return { node, tilt };
+  }
+
+  function addShape(index, data, arriving) {
+    const { node, tilt } = shapeEl(data, labelOf(boxed[index].item));
     shapesEl.append(node);
 
     shapes[index] = { el: node, tilt, data };
@@ -820,20 +850,70 @@
     );
   }
 
-  async function fetchSample(signal) {
-    return (await fetch("sample.json", { signal })).json();
+  // ---- Examples: bundled results, each with its photo and baked outlines ----------
+
+  let examplesList = null;
+  function examples() {
+    if (!examplesList) {
+      examplesList = fetch("examples/index.json").then((r) => {
+        if (!r.ok) throw new Error(`examples: ${r.status}`);
+        return r.json();
+      });
+      examplesList.catch(() => { examplesList = null; });
+    }
+    return examplesList;
   }
 
-  async function loadSample() {
-    rerun = loadSample;
+  async function fetchExample(file, signal) {
+    if (!/^[\w-]+\.json$/.test(file)) throw new Error("bad example name");
+    const res = await fetch(`examples/${file}`, { signal });
+    if (!res.ok) throw new Error(`example: ${res.status}`);
+    return res.json();
+  }
+
+  // A random example not seen yet (remembered across visits), so the examples come
+  // round in turn instead of the same one again and again. Never the one on show.
+  function nextExample(list, current) {
+    let seen = [];
+    try { seen = JSON.parse(localStorage.getItem("bunchlook_examples_seen")) || []; } catch { /* storage blocked */ }
+    let fresh = list.filter((e) => e.file !== current && !seen.includes(e.file));
+    if (!fresh.length) {
+      seen = [];
+      fresh = list.filter((e) => e.file !== current);
+    }
+    const pick = fresh[Math.floor(Math.random() * fresh.length)] || list[0];
+    seen.push(pick.file);
+    try { localStorage.setItem("bunchlook_examples_seen", JSON.stringify(seen)); } catch { /* storage blocked */ }
+    return pick;
+  }
+
+  let showcaseFile = null;  // the example on the landing page, opened first
+  let exampleFile = null;   // the example in the workspace
+
+  async function showExample(file) {
+    rerun = () => showExample(file);
     const signal = reset();
     setView("work");
     try {
-      const data = await fetchSample(signal);
+      const data = await fetchExample(file, signal);
+      exampleFile = file;
       showStage(data.image_url || "");
       render(data, "Example");
+      nextExampleBtn.hidden = false;
     } catch {
       if (!signal.aborted) showError("Could not load the example");
+    }
+  }
+
+  async function openExample() {
+    try {
+      const list = await examples();
+      let file = showcaseFile;
+      showcaseFile = null; // the landing example once, then new ones
+      if (!file) file = nextExample(list, exampleFile).file;
+      showExample(file);
+    } catch {
+      showError("Could not load the example");
     }
   }
 
@@ -851,7 +931,8 @@
     analyzeFile(file);
     fileInput.value = ""; // choosing the same file again still triggers change
   });
-  $("sample-btn").addEventListener("click", loadSample);
+  $("sample-btn").addEventListener("click", openExample);
+  nextExampleBtn.addEventListener("click", openExample);
 
   // Light or dark: follows the system until the visitor picks one, then remembers it.
   const themeBtn = $("theme-btn");
@@ -908,28 +989,49 @@
     }
   });
 
-  // ---- Landing showcase: a real result, drawn from sample.json -------------------
+  // ---- Landing showcase: an example, its items lifting off the photo in turn -------
+
+  function showcaseRow(item, i, cut) {
+    const row = el("div", "row");
+    const thumb = el("span", "thumb is-cut");
+    const canvas = document.createElement("canvas");
+    canvas.width = 112;
+    canvas.height = 112;
+    thumb.append(canvas);
+    if (cut) drawCut(canvas, cut);
+    const text = el("span", "row-text");
+    const nameRow = el("span", "row-name");
+    nameRow.append(el("span", "no", pad(i + 1)), el("span", "name", display(item.name)));
+    text.append(nameRow);
+    text.append(metaLine(item));
+    const pick = el("div", "pick");
+    pick.append(thumb, text);
+    const label = labelOf(item);
+    const chips = el("div", "chips");
+    (item.shop || []).slice(0, 3).forEach((l, k) => chips.append(el("span", k ? "chip" : "chip chip-main", l.retailer_name)));
+    const links = el("div", "row-links");
+    links.append(chips);
+    row.append(pick, el("span", `tag tag-${label}`, LABELS[label]), links);
+    return row;
+  }
 
   (async function buildShowcase() {
     const showcase = $("showcase");
     try {
-      const data = await fetchSample();
+      const list = await examples();
+      const entry = nextExample(list, null);
+      const data = await fetchExample(entry.file);
       const src = imageSrc(data.image_url || "");
       if (!src) return;
       const img = $("showcase-img");
       const marks = $("showcase-marks");
       const panel = $("showcase-panel");
-      // One item per label where the result has them, then fill up to three.
-      const boxedItems = data.items.filter((it) => validBox(it.box));
-      const picks = ["exact", "likely", "similar"]
-        .map((lab) => boxedItems.find((it) => labelOf(it) === lab))
-        .filter(Boolean);
-      for (const it of boxedItems) if (picks.length < 3 && !picks.includes(it)) picks.push(it);
       await new Promise((resolve, reject) => {
         img.onload = resolve;
         img.onerror = reject;
         img.src = src;
       });
+      const { bakedShape } = await import("./segment.js");
       showcase.hidden = false;
       const place = () => {
         marks.style.left = `${img.offsetLeft}px`;
@@ -939,39 +1041,63 @@
       };
       place();
       window.addEventListener("resize", place);
-      picks.forEach((item, i) => {
-        const [y0, x0, y1, x1] = validBox(item.box).map((n) => n / 10);
-        const mark = el("span", "showcase-mark");
-        Object.assign(mark.style, { left: `${x0}%`, top: `${y0}%`, width: `${x1 - x0}%`, height: `${y1 - y0}%` });
-        mark.append(el("span", "frame-no", pad(i + 1)));
-        marks.append(mark);
 
-        const row = el("div", "row");
-        const thumb = el("span", "thumb");
-        const canvas = document.createElement("canvas");
-        canvas.width = 112;
-        canvas.height = 112;
-        thumb.append(canvas);
-        const W = img.naturalWidth;
-        const H = img.naturalHeight;
-        const side = Math.max(((x1 - x0) / 100) * W, ((y1 - y0) / 100) * H) * 1.12;
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, ((x0 + x1) / 200) * W - side / 2, ((y0 + y1) / 200) * H - side / 2, side, side, 0, 0, 112, 112);
-        const text = el("span", "row-text");
-        const nameRow = el("span", "row-name");
-        nameRow.append(el("span", "no", pad(i + 1)), el("span", "name", display(item.name)));
-        text.append(nameRow);
-        text.append(metaLine(item));
-        const pick = el("div", "pick");
-        pick.append(thumb, text);
-        const label = labelOf(item);
-        const chips = el("div", "chips");
-        (item.shop || []).slice(0, 3).forEach((l, k) => chips.append(el("span", k ? "chip" : "chip chip-main", l.retailer_name)));
-        const links = el("div", "row-links");
-        links.append(chips);
-        row.append(pick, el("span", `tag tag-${label}`, LABELS[label]), links);
-        panel.append(row);
+      // The panel floats over the photo's lower left, so show items it leaves in view:
+      // one per label where the result has them, then fill up to three.
+      const shaped = data.items.filter((it) => validBox(it.box) && it.shape);
+      panel.replaceChildren(...shaped.slice(0, 3).map((it, i) => showcaseRow(it, i, null))); // to measure
+      const ir = img.getBoundingClientRect();
+      const pr = panel.getBoundingClientRect();
+      panel.replaceChildren();
+      const inView = (it) => {
+        const [y0, x0, y1, x1] = validBox(it.box).map((n) => n / 1000);
+        const l = ir.left + x0 * ir.width;
+        const r = ir.left + x1 * ir.width;
+        const t = ir.top + y0 * ir.height;
+        const b = ir.top + y1 * ir.height;
+        const covered = Math.max(0, Math.min(r, pr.right) - Math.max(l, pr.left))
+          * Math.max(0, Math.min(b, pr.bottom) - Math.max(t, pr.top));
+        return 1 - covered / ((r - l) * (b - t) || 1);
+      };
+      const pool = [...shaped.filter((it) => inView(it) >= 0.6), ...shaped.filter((it) => inView(it) < 0.6)];
+      const picks = ["exact", "likely", "similar"]
+        .map((lab) => pool.find((it) => labelOf(it) === lab))
+        .filter(Boolean);
+      for (const it of pool) if (picks.length < 3 && !picks.includes(it)) picks.push(it);
+      const cuts = picks.map((it) => bakedShape(img, it.shape));
+      if (!cuts.length || cuts.some((c) => !c)) throw new Error("example outlines don't fit");
+      showcaseFile = entry.file;
+      if (entry.about) showcase.setAttribute("aria-label", `Example result: ${entry.about}, each item found`);
+
+      const nodes = [];
+      const rows = [];
+      picks.forEach((item, i) => {
+        const { node } = shapeEl(cuts[i], labelOf(item));
+        node.style.setProperty("--i", String(i));
+        node.append(el("span", "frame-no", pad(i + 1)));
+        marks.append(node);
+        nodes.push(node);
+
+        rows.push(panel.appendChild(showcaseRow(item, i, cuts[i])));
       });
+
+      // The outlines draw themselves in, then each item takes a turn lifting off the
+      // photo while its row lights up. Still for reduced motion.
+      if (reduceMQ.matches) return;
+      marks.classList.add("is-intro");
+      let turn = -1;
+      const next = () => {
+        if (landing.hidden || document.hidden) return;
+        marks.classList.remove("is-intro");
+        turn = (turn + 1) % nodes.length;
+        nodes.forEach((n, i) => n.classList.toggle("is-hot", i === turn));
+        rows.forEach((r, i) => r.classList.toggle("is-hot", i === turn));
+        showcase.classList.add("is-spot");
+      };
+      setTimeout(() => {
+        next();
+        setInterval(next, 2800);
+      }, 1200 + nodes.length * 260);
     } catch {
       showcase.hidden = true;
     }
