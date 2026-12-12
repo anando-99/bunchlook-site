@@ -39,8 +39,7 @@
     <p>Bunchlook finds the items in a photo and links to stores that sell them. We collect as little as we can to do that. We have no accounts, and we never ask for your name or email.</p>
 
     <h2>This website</h2>
-    <p>This site is static. It sets no cookies and runs no analytics or ads. Your browser keeps your theme and shopping region in its own local storage, and they never leave your device. The site is hosted on GitHub Pages, and GitHub may log visitors' IP addresses for security, as described in <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub's privacy statement</a>.</p>
-    <p>When you open the example, your browser downloads a small image-outlining model, which then runs on your device. The code comes from the jsDelivr CDN (cdn.jsdelivr.net) and the model files from Hugging Face (huggingface.co), so those services see an ordinary download request, including your IP address. No image or other data from you is sent to them.</p>
+    <p>This site is static. It sets no cookies and runs no analytics or ads. It picks your shopping region from the time zone your device is set to, without looking anything up. Your browser keeps your theme and shopping region in its own local storage, and they never leave your device. The site is hosted on GitHub Pages, and GitHub may log visitors' IP addresses for security, as described in <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub's privacy statement</a>.</p>
 
     <h2>The analysis service and browser extension</h2>
     <p>Live analysis is not open yet. When it opens, this is what it will handle:</p>
@@ -48,7 +47,8 @@
       <li><strong>The image you submit.</strong> Your image is sent to an AI vision provider (Google Gemini or Anthropic Claude) to find the items in it. We don't store uploaded photos. For an image link, we keep the link and the list of items found, so the same image isn't analysed twice.</li>
       <li><strong>A random install ID.</strong> Your browser creates this ID. We use it only to enforce daily usage limits, and it isn't linked to who you are.</li>
       <li><strong>Store clicks.</strong> When you open a store link, we record which store and item you picked and when, then send you on to the store.</li>
-      <li><strong>Your shopping region.</strong> We use it to choose which stores to show.</li>
+      <li><strong>Your shopping region.</strong> We use it to choose which stores to show. Until you pick one, we suggest the country of your IP address, as reported by our hosting provider. We don't store it.</li>
+      <li><strong>Image outlines.</strong> To outline the items in your photo, your browser downloads a small model from the jsDelivr CDN (cdn.jsdelivr.net) and Hugging Face (huggingface.co) and runs it on your device. Those services see an ordinary download request, including your IP address. Your image isn't sent to them.</li>
     </ul>
     <p>The extension acts only on the image you click <em>Shop this</em> on. It doesn't read your browsing history or any other page content.</p>
     <p>We don't sell your data, and we don't use your images or clicks to train AI models. Usage counts and click records are deleted after 90 days.</p>

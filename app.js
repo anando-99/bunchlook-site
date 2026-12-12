@@ -52,26 +52,48 @@
   const STATIC_NOTE = "Live analysis isn't open yet. Try the example to see how it works";
   const CLIENT_ID = STATIC ? "" : clientId();
 
-  // Shopping region: remembered choice, else the browser's locale (en-IN -> IN), else US.
+  // Shopping region: the visitor's own choice once they make one. Until then a guess,
+  // made without asking for anything (no permission prompt, no lookup service):
+  //   1. the time zone the device is set to, when it lies in a supported country. It
+  //      says where someone lives and shops, and stays put when they travel or use a VPN;
+  //   2. the country of their IP address, which the server reads from the host's
+  //      country header (the hosted app only; the static site has no server);
+  //   3. the nearest supported region to their time zone (Europe -> UK, NZ -> Australia);
+  //   4. their language (en-IN -> IN), then US.
   // The list comes from the server so new regions appear without a page change.
-  function initialRegion() {
-    let saved = null;
-    try { saved = localStorage.getItem("bunchlook_region"); } catch { /* storage blocked */ }
-    const fromLocale = (navigator.languages || [navigator.language])
-      .map((l) => (l.split("-")[1] || "").toUpperCase())
-      .find((c) => c && [...regionSel.options].some((o) => o.value === c));
-    return saved || fromLocale || "US";
+  const hasRegion = (code) => !!code && [...regionSel.options].some((o) => o.value === code);
+  let savedRegion = null;
+  try { savedRegion = localStorage.getItem("bunchlook_region"); } catch { /* storage blocked */ }
+
+  // [region the time zone is in, nearest region when it's in none]. The browser knows its zone.
+  function timeZoneRegions() {
+    let tz = "";
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { /* no Intl */ }
+    if (/^Asia\/(Kolkata|Calcutta)$/.test(tz)) return ["IN", null];
+    if (/^(Europe\/(London|Belfast)|GB)$/.test(tz)) return ["GB", null];
+    if (/^Australia\//.test(tz)) return ["AU", null];
+    if (/^(Canada\/.+|America\/(Toronto|Montreal|Vancouver|Edmonton|Winnipeg|Regina|Halifax|St_Johns|Moncton|Glace_Bay|Goose_Bay|Whitehorse|Dawson|Dawson_Creek|Fort_Nelson|Creston|Yellowknife|Inuvik|Cambridge_Bay|Iqaluit|Rankin_Inlet|Resolute|Swift_Current|Atikokan|Blanc-Sablon|Thunder_Bay|Nipigon|Rainy_River|Pangnirtung))$/.test(tz)) return ["CA", null];
+    if (/^(US\/.+|Pacific\/Honolulu|America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Adak|Boise|Detroit|Juneau|Sitka|Metlakatla|Nome|Yakutat|Menominee|Indiana\/.+|Kentucky\/.+|North_Dakota\/.+))$/.test(tz)) return ["US", null];
+    if (/^(Europe\/|Atlantic\/(Reykjavik|Faroe|Madeira|Canary)$)/.test(tz)) return [null, "GB"];
+    if (/^(Pacific\/(Auckland|Chatham)|NZ)/.test(tz)) return [null, "AU"];
+    return [null, null];
   }
-  regionSel.value = initialRegion();
+  const [zoneRegion, nearRegion] = timeZoneRegions();
+  const langRegion = (navigator.languages || [navigator.language])
+    .map((l) => (l.split("-")[1] || "").toUpperCase())
+    .find(hasRegion);
+  const chooseRegion = (ipRegion) =>
+    [savedRegion, zoneRegion, ipRegion, nearRegion, langRegion].find(hasRegion) || "US";
+
+  regionSel.value = chooseRegion(null);
   if (!STATIC) fetch("/regions").then((r) => r.json()).then((data) => {
-    const current = regionSel.value;
     regionSel.replaceChildren(...data.regions.map((r) => {
       const o = document.createElement("option");
       o.value = r.code;
       o.textContent = r.name;
       return o;
     }));
-    regionSel.value = [...regionSel.options].some((o) => o.value === current) ? current : data.default;
+    regionSel.value = hasRegion(chooseRegion(data.detected)) ? chooseRegion(data.detected) : data.default;
   }).catch(() => { /* keep the built-in list */ });
 
   let controller = null; // aborts a superseded request
